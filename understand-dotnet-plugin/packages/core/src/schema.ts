@@ -415,7 +415,6 @@ const KnowledgeMetaSchema = z.object({
 }).passthrough();
 
 const DotNetMetaSchema = z.object({
-  assemblyName: z.string().optional(),
   namespace: z.string().optional(),
   markupFile: z.string().optional(),
   codeBehindFile: z.string().optional(),
@@ -440,9 +439,6 @@ const DotNetMetaSchema = z.object({
   eventName: z.string().optional(),
   handlerName: z.string().optional(),
   sqlText: z.string().optional(),
-  connectionStringName: z.string().optional(),
-  entityName: z.string().optional(),
-  entityNamespace: z.string().optional(),
 }).passthrough();
 
 export const GraphNodeSchema = z.object({

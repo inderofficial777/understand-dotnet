@@ -273,8 +273,8 @@ Mapping from conceptual concept to graph representation:
 | HttpHandlerReg | `handler` | `["dotnet-http-handler"]` | — |
 | MembershipProvider | `config` | `["dotnet-membership"]` | — |
 | FormsAuthConfig | `config` | `["dotnet-forms-auth"]` | — |
-| AdoNetQuery | `query` | `["dotnet-adonet"]` | sqlText, connectionStringName |
-| EntityType | `entity` | `["dotnet-ef"]` | entityName, entityNamespace |
+| AdoNetQuery | `query` | `["dotnet-adonet"]` | sqlText |
+| EntityType | `entity` | `["dotnet-ef"]` | — |
 | StoredProcRef | `query` | `["dotnet-sproc"]` | sqlText |
 
 The 28 structural `GraphNode.type` values:

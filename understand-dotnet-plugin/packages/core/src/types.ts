@@ -31,8 +31,7 @@ export interface KnowledgeMeta {
 // All fields are optional so DotNetMeta is framework-agnostic at the type level.
 // New frameworks add fields here without breaking existing consumers.
 export interface DotNetMeta {
-  // Project/assembly identity
-  assemblyName?: string;
+  // Project identity
   namespace?: string;
   markupFile?: string;
   codeBehindFile?: string;
@@ -69,11 +68,8 @@ export interface DotNetMeta {
   eventName?: string;
   handlerName?: string;
 
-  // ADO.NET / EF / LINQ-to-SQL
+  // ADO.NET / stored procedures
   sqlText?: string;
-  connectionStringName?: string;
-  entityName?: string;
-  entityNamespace?: string;
 }
 
 // Optional domain metadata for domain/flow/step nodes
