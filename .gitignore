@@ -7,8 +7,11 @@ bin/
 obj/
 *.tsbuildinfo
 
-# NuGet restore output (keep packages.config)
-packages/
+# NuGet restore output at solution root ONLY (keep packages.config)
+# NOTE: /packages/ (with leading slash) matches only root-level.
+# Without the slash it matches at ANY depth — don't do that,
+# it will ignore packages/core/ packages/dashboard/ source code.
+/packages/
 
 # IDE & editor
 .vs/
@@ -40,6 +43,9 @@ TestResults/
 __pycache__/
 *.pyc
 *.pyo
+
+# pnpm store cache (created by pnpm install --store-dir)
+.pnpm-store/
 
 # Claude cache (NOT .claude-plugin/ — that's config and must be committed)
 .claude/
