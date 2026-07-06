@@ -1,0 +1,3 @@
+﻿packages:
+  - 'understand-dotnet-plugin/packages/*'
+  - 'understand-dotnet-plugin'

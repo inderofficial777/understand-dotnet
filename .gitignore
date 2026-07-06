@@ -1,0 +1,58 @@
+﻿node_modules
+dist
+.understand-dotnet
+
+# Build outputs
+bin/
+obj/
+*.tsbuildinfo
+
+# NuGet restore output (keep packages.config)
+packages/
+
+# IDE & editor
+.vs/
+.idea/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+*.DotSettings
+*.DotSettings.user
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Environment
+.env
+.env.*
+
+# Test & coverage
+coverage/
+TestResults/
+*.trx
+
+# Logs
+*.log
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+
+# Claude cache (NOT .claude-plugin/ — that's config and must be committed)
+.claude/
+.worktrees/
+
+# Temp / generated
+homepage/public/demo/
+.private/
+.venv/
+venv/
+*.swp
+*.swo
+
+
+#plan
+/docs/superpowers

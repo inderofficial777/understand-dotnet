@@ -1,0 +1,14 @@
+﻿{
+  "name": "Understand-DotNet",
+  "description": "AI-powered codebase understanding â€” analyze, visualize, and explain any project",
+  "version": "2.8.1",
+  "author": {
+    "name": "Egonex"
+  },
+  "homepage": "https://github.com/Egonex-AI/Understand-DotNet",
+  "repository": "https://github.com/Egonex-AI/Understand-DotNet",
+  "license": "MIT",
+  "keywords": ["codebase-analysis", "knowledge-graph", "architecture", "onboarding", "dashboard"],
+  "skills": "./understand-dotnet-plugin/skills/",
+  "agents": "./understand-dotnet-plugin/agents/"
+}
