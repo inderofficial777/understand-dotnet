@@ -44,7 +44,7 @@ try {
   core = await import(pathToFileURL(resolve(pluginRoot, 'packages/core/dist/index.js')).href);
 }
 
-const { TreeSitterPlugin, PluginRegistry, builtinLanguageConfigs, registerAllParsers } = core;
+const { TreeSitterPlugin, RoslynPlugin, PluginRegistry, builtinLanguageConfigs, registerAllParsers } = core;
 
 // ---------------------------------------------------------------------------
 // Main
@@ -73,6 +73,13 @@ async function main() {
   // Create registry and register tree-sitter + all non-code parsers
   const registry = new PluginRegistry();
   registry.register(tsPlugin);
+
+  // Register RoslynPlugin for C# semantic analysis.
+  // Must register AFTER TreeSitterPlugin so it overrides "csharp" language mapping
+  // (last registered wins for a given language in PluginRegistry).
+  const roslynPlugin = new RoslynPlugin();
+  registry.register(roslynPlugin);
+
   registerAllParsers(registry);
 
   const results = [];
