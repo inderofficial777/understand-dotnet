@@ -51,19 +51,23 @@ without polluting `NodeType` or `EdgeType` with framework-specific values.
 
 ---
 
-## Phase 2: Web Forms Structural Parsers (regex, no new deps)
+## Phase 2: Framework Detection + Web Forms Structural Parsers (regex, no new deps)
 
-**Deliverable:** Scanning a legacy .NET project produces structured data from `.aspx`, `.ascx`, `.master`, `.ashx`, `Web.config`.
+**Why this phase is broader than just parsers:** You can't correctly parse Web Forms until you know a project *is* Web Forms. The `framework`/`frameworkVersion` fields plus the cross-framework misclassification concern both require a framework-detection step before (or alongside) Web Forms-specific parsers. Phase 2 now includes a framework-detection task and a lightweight cross-framework signal pass, in addition to the original Web Forms parser work.
+
+**Deliverable:** Scanning a legacy .NET project (a) correctly classifies each project/file by `framework` and `frameworkVersion`, and (b) produces structured data from `.aspx`, `.ascx`, `.master`, `.ashx`, `Web.config` for Web Forms specifically.
 
 | # | Task | Files | Test |
 |---|---|---|---|
+| 2.0 | Create `framework-detector.ts` — populate `framework`/`frameworkVersion` on `DotNetProject`/relevant nodes using signals: `.csproj` SDK type (`Microsoft.NET.Sdk.Web`, `Microsoft.NET.Sdk.Razor`, etc.), TargetFramework value, presence of `System.Web` reference (→ Web Forms/old MVC candidate), presence of `.razor` files (→ Blazor), presence of `Form1.Designer.cs`-style WinForms patterns, `IHostedService`/`BackgroundService` base class usage (→ worker). Must run before/alongside 2.1–2.5 so downstream parsers know what they're looking at. | `packages/core/src/plugins/parsers/framework-detector.ts` + `registry.ts` | detect framework on a sample multi-project solution containing at least Web Forms + one other type |
 | 2.1 | Create `aspx-parser.ts` — extract `<%@ Page` directives, MasterPageFile, server controls (asp:TextBox, asp:Button, etc.), ScriptManager, UpdatePanel, ContentPlaceHolder | `packages/core/src/plugins/parsers/aspx-parser.ts` + `registry.ts` | parse a sample .aspx |
 | 2.2 | Create `ascx-parser.ts` — same as aspx but for user controls | `packages/core/src/plugins/parsers/ascx-parser.ts` | parse a sample .ascx |
 | 2.3 | Create `master-parser.ts` — extract ContentPlaceHolders, nested masters | `packages/core/src/plugins/parsers/master-parser.ts` | parse a sample .master |
 | 2.4 | Create `ashx-parser.ts` — extract IHttpHandler, WebMethod references | `packages/core/src/plugins/parsers/ashx-parser.ts` | parse a sample .ashx |
 | 2.5 | Create `webconfig-parser.ts` — extract connectionStrings, httpModules, httpHandlers, membership, pages, compilation | `packages/core/src/plugins/parsers/webconfig-parser.ts` | parse a sample Web.config |
-| 2.6 | Register all new parsers in `PluginRegistry` | `packages/core/src/plugins/registry.ts` | integration test |
-| 2.7 | Wire parsers into `extract-structure.mjs` so scanning a .NET project surfaces Web Forms data | `understand-dotnet-plugin/agents/file-analyzer/extract-structure.mjs` | run scan on a real .NET project |
+| 2.6 | Create `signal-tagger.ts` — lightweight, detection-only regex pass (not full parsers) that populates the new non-Web-Forms `DotNetMeta` fields where trivially detectable, so non-Web-Forms code is correctly tagged rather than silently mis-scanned: `controllerName`/`actionName`/`httpMethod`/`routeTemplate` from `[Route]`/`[HttpGet]` etc. attributes on classes ending in `Controller`; `componentType`/`routeAttribute` from `@page` directives in `.razor` files; `isMainForm` from `Application.Run(new X())` in `Program.cs`/`Main`; `hostedServiceType` from `IHostedService`/`BackgroundService` inheritance; `isMinimalApi`/`endpointGroup` from `MapGroup`/`app.MapGet` style calls. This is intentionally shallow — full parsing for these frameworks is out of scope until they become the active priority. | `packages/core/src/plugins/parsers/signal-tagger.ts` | tag a sample MVC controller, a sample .razor page, and a sample Program.cs with minimal API calls |
+| 2.7 | Register all new parsers (2.0–2.6) in `PluginRegistry` | `packages/core/src/plugins/registry.ts` | integration test |
+| 2.8 | Wire parsers into `extract-structure.mjs` so scanning a .NET project surfaces framework classification + Web Forms data | `understand-dotnet-plugin/agents/file-analyzer/extract-structure.mjs` | run scan on a real .NET solution containing Web Forms + at least one other framework, confirm no misclassification |
 
 ---
 

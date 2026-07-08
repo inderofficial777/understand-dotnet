@@ -9,6 +9,7 @@ import type {
   StepInfo,
   ResourceInfo,
   SectionInfo,
+  DotNetMeta,
 } from "../types.js";
 import { LanguageRegistry } from "../languages/language-registry.js";
 
@@ -16,6 +17,7 @@ interface FileMeta {
   summary: string;
   tags: string[];
   complexity: "simple" | "moderate" | "complex";
+  dotNetMeta?: DotNetMeta;
 }
 
 interface FileAnalysisMeta extends FileMeta {
@@ -99,6 +101,7 @@ export class GraphBuilder {
       summary: meta.summary,
       tags: meta.tags,
       complexity: meta.complexity,
+      dotNetMeta: meta.dotNetMeta,
     });
   }
 
@@ -125,6 +128,7 @@ export class GraphBuilder {
       summary: meta.fileSummary,
       tags: meta.tags,
       complexity: meta.complexity,
+      dotNetMeta: meta.dotNetMeta,
     });
 
     // Create function nodes with "contains" edges
@@ -140,6 +144,7 @@ export class GraphBuilder {
         summary: meta.summaries[fn.name] ?? "",
         tags: [],
         complexity: meta.complexity,
+        dotNetMeta: meta.dotNetMeta,
       });
 
       this.edges.push({
@@ -147,6 +152,7 @@ export class GraphBuilder {
         target: funcId,
         type: "contains",
         direction: "forward",
+        tags: [],
         weight: 1,
       });
     }
@@ -164,6 +170,7 @@ export class GraphBuilder {
         summary: meta.summaries[cls.name] ?? "",
         tags: [],
         complexity: meta.complexity,
+        dotNetMeta: meta.dotNetMeta,
       });
 
       this.edges.push({
@@ -171,6 +178,7 @@ export class GraphBuilder {
         target: classId,
         type: "contains",
         direction: "forward",
+        tags: [],
         weight: 1,
       });
     }
@@ -185,6 +193,7 @@ export class GraphBuilder {
       target: `file:${toFile}`,
       type: "imports",
       direction: "forward",
+      tags: [],
       weight: 0.7,
     });
   }
@@ -203,6 +212,7 @@ export class GraphBuilder {
       target: `function:${calleeFile}:${calleeFunc}`,
       type: "calls",
       direction: "forward",
+      tags: [],
       weight: 0.8,
     });
   }
@@ -221,6 +231,7 @@ export class GraphBuilder {
       summary: meta.summary,
       tags: meta.tags,
       complexity: meta.complexity,
+      dotNetMeta: meta.dotNetMeta,
     });
     return id;
   }
@@ -306,7 +317,7 @@ export class GraphBuilder {
     }
     this.nodeIds.add(node.id);
     this.nodes.push(node);
-    this.edges.push({ source: parentId, target: node.id, type: "contains", direction: "forward", weight: 1 });
+    this.edges.push({ source: parentId, target: node.id, type: "contains", direction: "forward", tags: [], weight: 1 });
   }
 
   private mapKindToNodeType(kind: string): GraphNode["type"] {

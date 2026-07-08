@@ -83,6 +83,7 @@ describe("KnowledgeGraph types", () => {
       type: "imports",
       direction: "forward",
       description: "index.ts imports processData from utils.ts",
+      tags: [],
       weight: 0.8,
     };
 
@@ -98,6 +99,7 @@ describe("KnowledgeGraph types", () => {
       target: "node-3",
       type: "related",
       direction: "bidirectional",
+      tags: [],
       weight: 0,
     };
 
@@ -109,6 +111,7 @@ describe("KnowledgeGraph types", () => {
       target: "node-3",
       type: "calls",
       direction: "forward",
+      tags: [],
       weight: 1,
     };
 

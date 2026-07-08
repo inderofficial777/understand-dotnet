@@ -60,6 +60,9 @@ static FileResult AnalyzeFile(string filePath, string content)
         Controls = [],
         SystemWebUsages = [],
         AdoNetCalls = [],
+        InheritanceChain = [],
+        CrossFileReferences = [],
+        Interfaces = [],
     };
 
     // Collect using directives
@@ -89,13 +92,31 @@ static void AnalyzeType(TypeDeclarationSyntax typeDecl, SemanticModel model, Fil
     result.ClassName ??= symbol.Name;
     result.IsPartial = typeDecl.Modifiers.Any(m => m.IsKind(SyntaxKind.PartialKeyword));
 
-    // Base type
+    // Base type and full inheritance chain
     if (symbol is INamedTypeSymbol namedSymbol)
     {
         var baseType = namedSymbol.BaseType;
         if (baseType is not null && baseType.SpecialType != SpecialType.System_Object)
         {
             result.BaseClass = baseType.ToDisplayString();
+
+            // Build full inheritance chain
+            var current = baseType;
+            while (current is not null && current.SpecialType != SpecialType.System_Object)
+            {
+                result.InheritanceChain.Add(current.ToDisplayString());
+                current = current.BaseType;
+            }
+        }
+
+        // Extract implemented interfaces
+        foreach (var iface in namedSymbol.Interfaces)
+        {
+            result.Interfaces.Add(new InterfaceImplementation
+            {
+                InterfaceName = iface.Name,
+                FullyQualifiedName = iface.ToDisplayString(),
+            });
         }
     }
 
@@ -143,13 +164,28 @@ static void AnalyzeMethod(MethodDeclarationSyntax method, SemanticModel model, F
 {
     var methodSymbol = model.GetDeclaredSymbol(method);
     var methodName = method.Identifier.ToString();
-    var returnType = method.ReturnType?.ToString() ?? "void";
+    var returnType = methodSymbol?.ReturnType?.ToDisplayString() ?? method.ReturnType?.ToString() ?? "void";
 
     // Detect if this is an auto-wired event (Page_Load, Page_Init, etc.)
     var isAutoEvent = methodName.StartsWith("Page_") || methodName.StartsWith("Application_") || methodName.StartsWith("Session_");
 
-    // Detect if this is a postback event handler (Button_Click, GridView_RowCommand, etc.)
-    var isPostback = method.AttributeLists.Count > 0 || !isAutoEvent;
+    // Extract parameters with fully resolved types (including generics)
+    var parameters = new List<ParameterInfo>();
+    if (methodSymbol is not null)
+    {
+        foreach (var param in methodSymbol.Parameters)
+        {
+            var paramType = param.Type.ToDisplayString();
+            var isGeneric = param.Type is INamedTypeSymbol namedType && namedType.IsGenericType;
+
+            parameters.Add(new ParameterInfo
+            {
+                Name = param.Name,
+                Type = paramType,
+                IsGeneric = isGeneric,
+            });
+        }
+    }
 
     var methodInfo = new MethodInfo
     {
@@ -161,6 +197,7 @@ static void AnalyzeMethod(MethodDeclarationSyntax method, SemanticModel model, F
             method.GetLocation().GetLineSpan().EndLinePosition.Line + 1,
         ],
         IsAutoEventWire = isAutoEvent,
+        Parameters = parameters,
     };
 
     result.Methods.Add(methodInfo);
@@ -172,6 +209,9 @@ static void AnalyzeMethod(MethodDeclarationSyntax method, SemanticModel model, F
 
         // Extract ADO.NET calls
         ExtractAdoNetCalls(method.Body, methodName, result);
+
+        // Extract cross-file references (types/methods from other files)
+        ExtractCrossFileReferences(method.Body, model, result);
     }
 }
 
@@ -258,6 +298,54 @@ static void ExtractAdoNetCalls(SyntaxNode body, string enclosingMethod, FileResu
     }
 }
 
+static void ExtractCrossFileReferences(SyntaxNode body, SemanticModel model, FileResult result)
+{
+    // Track type references that appear to be from other project files
+    // (not in System namespace, not primitive types)
+    var identifiers = body.DescendantNodes().OfType<IdentifierNameSyntax>();
+    var seenSymbols = new HashSet<string>();
+
+    foreach (var identifier in identifiers)
+    {
+        var symbolInfo = model.GetSymbolInfo(identifier);
+        var symbol = symbolInfo.Symbol;
+
+        if (symbol is null) continue;
+
+        var symbolKey = $"{symbol.ContainingNamespace}.{symbol.Name}";
+        if (seenSymbols.Contains(symbolKey)) continue;
+
+        // Skip if it's from System namespace or a primitive
+        var containingNs = symbol.ContainingNamespace?.ToDisplayString() ?? "";
+        if (containingNs.StartsWith("System") || containingNs == "") continue;
+
+        // Check if the symbol is defined in a different file
+        var locations = symbol.Locations;
+        if (locations.Length > 0)
+        {
+            var location = locations[0];
+            if (location.IsInSource)
+            {
+                var sourceTree = location.SourceTree;
+                var filePath = sourceTree?.FilePath;
+
+                // If we can determine it's from another file, track it
+                if (!string.IsNullOrEmpty(filePath) && filePath != result.FilePath)
+                {
+                    seenSymbols.Add(symbolKey);
+                    result.CrossFileReferences.Add(new SymbolReference
+                    {
+                        SymbolName = symbol.Name,
+                        SymbolType = symbol.Kind.ToString(),
+                        DefinedAt = $"{filePath}:{location.GetLineSpan().StartLinePosition.Line + 1}",
+                        Line = identifier.GetLocation().GetLineSpan().StartLinePosition.Line + 1,
+                    });
+                }
+            }
+        }
+    }
+}
+
 static bool IsWebFormsControl(ITypeSymbol type)
 {
     var current = type;
@@ -314,6 +402,9 @@ class FileResult
     public List<ControlInfo> Controls { get; set; } = [];
     public List<AdoNetCall> AdoNetCalls { get; set; } = [];
     public List<string> SystemWebUsages { get; set; } = [];
+    public List<string> InheritanceChain { get; set; } = [];
+    public List<SymbolReference> CrossFileReferences { get; set; } = [];
+    public List<InterfaceImplementation> Interfaces { get; set; } = [];
 }
 
 class MethodInfo
@@ -322,6 +413,14 @@ class MethodInfo
     public string ReturnType { get; set; } = "";
     public int[] LineRange { get; set; } = [];
     public bool IsAutoEventWire { get; set; }
+    public List<ParameterInfo> Parameters { get; set; } = [];
+}
+
+class ParameterInfo
+{
+    public string Name { get; set; } = "";
+    public string Type { get; set; } = "";
+    public bool IsGeneric { get; set; }
 }
 
 class ViewStateAccess
@@ -344,4 +443,18 @@ class AdoNetCall
     public string Method { get; set; } = "";
     public string EnclosingMethod { get; set; } = "";
     public int Line { get; set; }
+}
+
+class SymbolReference
+{
+    public string SymbolName { get; set; } = "";
+    public string SymbolType { get; set; } = "";
+    public string? DefinedAt { get; set; }
+    public int Line { get; set; }
+}
+
+class InterfaceImplementation
+{
+    public string InterfaceName { get; set; } = "";
+    public string FullyQualifiedName { get; set; } = "";
 }

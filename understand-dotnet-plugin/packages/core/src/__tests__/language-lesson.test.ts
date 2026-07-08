@@ -24,6 +24,7 @@ const sampleEdges: GraphEdge[] = [
     target: "file:src/config.ts",
     type: "reads_from",
     direction: "forward",
+    tags: [],
     weight: 0.6,
   },
   {
@@ -31,6 +32,7 @@ const sampleEdges: GraphEdge[] = [
     target: "function:auth:verifyToken",
     type: "calls",
     direction: "forward",
+    tags: [],
     weight: 0.8,
   },
 ];

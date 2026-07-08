@@ -41,6 +41,11 @@ import { powershellConfig } from "./powershell.js";
 import { batchConfig } from "./batch.js";
 import { jenkinsfileConfig } from "./jenkinsfile.js";
 import { plaintextConfig } from "./plaintext.js";
+import { aspxConfig } from "./aspx.js";
+import { ascxConfig } from "./ascx.js";
+import { masterConfig } from "./master.js";
+import { ashxConfig } from "./ashx.js";
+import { csprojConfig } from "./csproj.js";
 
 export const builtinLanguageConfigs: LanguageConfig[] = [
   // Code languages
@@ -86,6 +91,12 @@ export const builtinLanguageConfigs: LanguageConfig[] = [
   batchConfig,
   jenkinsfileConfig,
   plaintextConfig,
+  // .NET-specific languages
+  aspxConfig,
+  ascxConfig,
+  masterConfig,
+  ashxConfig,
+  csprojConfig,
 ];
 
 export {
@@ -132,4 +143,10 @@ export {
   batchConfig,
   jenkinsfileConfig,
   plaintextConfig,
+  // .NET-specific languages
+  aspxConfig,
+  ascxConfig,
+  masterConfig,
+  ashxConfig,
+  csprojConfig,
 };

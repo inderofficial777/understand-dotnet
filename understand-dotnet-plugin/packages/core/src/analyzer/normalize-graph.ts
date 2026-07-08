@@ -3,7 +3,7 @@ const VALID_PREFIXES = new Set([
   "config", "document", "service", "table", "endpoint",
   "pipeline", "schema", "resource",
   "domain", "flow", "step",
-  "pkg", "page", "cmp", "hdl", "bnd", "qry",
+  "pkg", "page", "cmp", "hdl", "bnd", "qry", "ent",
 ]);
 
 const TYPE_TO_PREFIX: Record<string, string> = {
@@ -29,6 +29,7 @@ const TYPE_TO_PREFIX: Record<string, string> = {
   handler: "hdl",
   binding: "bnd",
   query: "qry",
+  entity: "ent",
 };
 
 /**
@@ -187,7 +188,7 @@ const PREFIX_TO_TYPE: Record<string, string> = {
   pipeline: "pipeline", schema: "schema", resource: "resource",
   domain: "domain", flow: "flow", step: "step",
   pkg: "package", page: "page", cmp: "component", hdl: "handler",
-  bnd: "binding", qry: "query",
+  bnd: "binding", qry: "query", ent: "entity",
 };
 
 /** Infer node type from an ID's prefix (e.g. "step:foo" → "step"). Falls back to "file". */

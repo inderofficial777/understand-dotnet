@@ -26,6 +26,7 @@ const makeEdge = (
 ): GraphEdge => ({
   type: "imports",
   direction: "forward",
+  tags: [],
   weight: 1,
   ...overrides,
 });

@@ -50,6 +50,7 @@ const domainGraph: KnowledgeGraph = {
       target: "flow:create-order",
       type: "contains_flow",
       direction: "forward",
+      tags: [],
       weight: 1.0,
     },
     {
@@ -57,6 +58,7 @@ const domainGraph: KnowledgeGraph = {
       target: "step:create-order:validate",
       type: "flow_step",
       direction: "forward",
+      tags: [],
       weight: 0.1,
     },
   ],
@@ -100,6 +102,7 @@ describe("domain graph types", () => {
       target: "domain:logistics",
       type: "cross_domain",
       direction: "forward",
+      tags: [],
       description: "Triggers on order confirmed",
       weight: 0.6,
     });

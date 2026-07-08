@@ -270,13 +270,18 @@ Extraction output shape (example for `.aspx.cs`):
 }
 ```
 
-Skills needed: `roslyn-extractor`, `webforms`, `msbuild`, `web-config`, `nuget`
+Skills needed: `roslyn-extractor`, `webforms`, `msbuild`, `web-config`, `nuget`, `framework-detector`
 
 Done when:
 - Every `ANALYZE` file has a corresponding extraction JSON
 - `.aspx.cs` and `.aspx.designer.cs` files produce a single merged extraction
 - Every `Web.config` extraction represents the merged effective config
+- Every project node carries correct `framework`/`frameworkVersion` classification
+- No misclassifications on a mixed-framework test solution (Web Forms + MVC/Web API/Blazor/WinForms/Worker/Minimal API)
+- End-to-end integration test passes: scanning a Web Forms project produces graph nodes with populated `dotNetMeta` containing real semantic values (not just intermediate parser JSON)
 - No LLM calls were made
+
+**Note:** The graph schema extensions (new NodeType values: `package`, `page`, `component`, `handler`, `binding`, `query`, `entity`; DotNetMetaSchema validation; prefix tables; two-layer design) are part of this Phase 2 work, not a separate earlier phase. They enable the extraction pipeline to produce structured graph output with .NET semantic metadata.
 
 ---
 

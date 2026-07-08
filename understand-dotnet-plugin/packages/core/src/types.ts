@@ -70,6 +70,40 @@ export interface DotNetMeta {
 
   // ADO.NET / stored procedures
   sqlText?: string;
+
+  // Framework identity — populated by framework-detector on project/module nodes
+  framework?: "webforms" | "mvc" | "webapi" | "blazor" | "winforms" | "worker" | "library";
+  frameworkVersion?: string; // "4.8", "core-6", "core-8", "core-9"
+
+  // MVC / Web API — populated by signal-tagger on controller class nodes
+  routeTemplate?: string;          // [Route("api/orders/{id}")]
+  httpMethod?: string;             // GET, POST, PUT, DELETE
+  actionName?: string;             // the method name on the controller
+  controllerName?: string;         // the controller class name
+  filterAttributes?: string[];     // [Authorize], [ValidateAntiForgeryToken]
+  returnsType?: string;            // IActionResult, JsonResult, etc.
+
+  // Blazor — populated by signal-tagger on component nodes
+  componentType?: "page" | "layout" | "shared";
+  renderMode?: "server" | "wasm" | "auto" | "static";
+  routeAttribute?: string;         // @page "/orders/{id}"
+  cascadingParams?: string[];      // parameters received from parent
+
+  // WinForms — populated by signal-tagger on form nodes
+  formTitle?: string;              // the window title
+  isMainForm?: boolean;            // Application.Run(new MainForm())
+
+  // Worker / hosted services — populated by signal-tagger on service nodes
+  scheduleExpression?: string;     // cron or timer interval if detectable
+  hostedServiceType?: "background" | "scoped" | "singleton";
+
+  // SignalR (spans legacy and modern .NET) — populated by signal-tagger on hub nodes
+  hubName?: string;
+  hubMethods?: string[];
+
+  // Minimal APIs (.NET 6+) — populated by signal-tagger on endpoint nodes
+  endpointGroup?: string;          // MapGroup() prefix
+  isMinimalApi?: boolean;
 }
 
 // Optional domain metadata for domain/flow/step nodes

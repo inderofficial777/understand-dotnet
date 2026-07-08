@@ -14,9 +14,7 @@ export { FrameworkDetector } from "./framework-detector.js";
 export { ASPXParser } from "./aspx-parser.js";
 export { ASCXParser } from "./ascx-parser.js";
 export { MasterParser } from "./master-parser.js";
-export { ASHXParser } from "./ashx-parser.js";
 export { WebConfigParser } from "./webconfig-parser.js";
-export { SignalTagger } from "./signal-tagger.js";
 
 import type { PluginRegistry } from "../registry.js";
 import { MarkdownParser } from "./markdown-parser.js";
@@ -35,13 +33,11 @@ import { FrameworkDetector } from "./framework-detector.js";
 import { ASPXParser } from "./aspx-parser.js";
 import { ASCXParser } from "./ascx-parser.js";
 import { MasterParser } from "./master-parser.js";
-import { ASHXParser } from "./ashx-parser.js";
 import { WebConfigParser } from "./webconfig-parser.js";
-import { SignalTagger } from "./signal-tagger.js";
 
 /**
  * Register all built-in non-code parsers with a PluginRegistry.
- * FrameworkDetector must run before ASPX/ASCX/Master/ASHX/WebConfig parsers.
+ * FrameworkDetector must run before ASPX/ASCX/Master/WebConfig parsers.
  */
 export function registerAllParsers(registry: PluginRegistry): void {
   registry.register(new MarkdownParser());
@@ -60,7 +56,5 @@ export function registerAllParsers(registry: PluginRegistry): void {
   registry.register(new ASPXParser());
   registry.register(new ASCXParser());
   registry.register(new MasterParser());
-  registry.register(new ASHXParser());
   registry.register(new WebConfigParser());
-  registry.register(new SignalTagger());
 }

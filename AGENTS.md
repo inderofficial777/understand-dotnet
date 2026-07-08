@@ -149,6 +149,12 @@ Never use Tree-sitter as a replacement for Roslyn on a `.cs` file that will prod
 graph nodes. The resulting graph will look plausible and be subtly wrong in exactly
 the ways that matter downstream.
 
+**Roslyn integration: Approach A (settled)**
+
+Roslyn integrates via `RoslynPlugin` implementing `AnalyzerPlugin`, registered in the plugin registry after `TreeSitterPlugin` to override the `csharp` language mapping. C# files go through Roslyn instead of tree-sitter, inside the existing plugin-dispatch flow (`registry.analyzeFile()`).
+
+An alternative approach (standalone `extract-roslyn.mjs` script with post-hoc enrichment merge) was considered and rejected: it would create duplicate dispatch paths for C# semantic data (plugin dispatch + bolt-on enrichment), making the architecture harder to reason about and maintain. One integration path per language, not two.
+
 ### LLM agents read structured data, not source files
 
 The extraction pipeline turns source into typed JSON. That JSON is what LLM agents
@@ -241,6 +247,13 @@ FormsAuthConfig       — forms authentication configuration block
 AdoNetQuery           — a SqlCommand or SqlDataAdapter call site
 EntityType            — an EF 6 or LINQ-to-SQL mapped entity class
 StoredProcRef         — a stored procedure referenced from code or a .sql file
+MvcController         — a class inheriting `Controller` with action methods and route attributes
+WebApiController      — a class inheriting `ApiController` with HTTP verb attributes
+BlazorComponent       — a .razor component with @page, @layout, or shared usage
+WinFormsForm          — a Form class with design-time surface and Application.Run entry
+WorkerService         — an IHostedService or BackgroundService implementation
+SignalRHub            — a Hub class with client-callable methods
+MinimalApiEndpoint    — a .NET 6+ minimal API endpoint defined via MapGet/MapPost/MapGroup
 ```
 
 ### How the graph represents these
@@ -276,6 +289,15 @@ Mapping from conceptual concept to graph representation:
 | AdoNetQuery | `query` | `["dotnet-adonet"]` | sqlText |
 | EntityType | `entity` | `["dotnet-ef"]` | — |
 | StoredProcRef | `query` | `["dotnet-sproc"]` | sqlText |
+| MvcController | `class` | `["dotnet-mvc"]` | controllerName, actionName, httpMethod, routeTemplate, filterAttributes, returnsType |
+| WebApiController | `class` | `["dotnet-webapi"]` | controllerName, actionName, httpMethod, routeTemplate, filterAttributes, returnsType |
+| BlazorComponent | `component` | `["dotnet-blazor"]` | componentType, renderMode, routeAttribute, cascadingParams |
+| WinFormsForm | `page` | `["dotnet-winforms"]` | formTitle, isMainForm, designerFile |
+| WorkerService | `service` | `["dotnet-worker"]` | scheduleExpression, hostedServiceType |
+| SignalRHub | `handler` | `["dotnet-signalr"]` | hubName, hubMethods |
+| MinimalApiEndpoint | `endpoint` | `["dotnet-minimal-api"]` | endpointGroup, isMinimalApi |
+
+Framework identity fields (`framework`, `frameworkVersion`) are set on `module` (project-level) nodes via the `["dotnet-msbuild"]` tag path. They serve as root-level classification that determines which framework-specific guidance (MVC, Web API, Web Forms, etc.) downstream agents load.
 
 The 28 structural `GraphNode.type` values:
 
@@ -559,3 +581,29 @@ The graph isn't ready to hand off until all of these pass:
 
 Nodes that can't pass their relevant check must have `confidence < 0.7` and a
 `confidenceNotes` field explaining why.
+
+---
+
+## Adding parsers
+
+When adding new parsers (e.g., Web Forms parsers in Phase 2):
+
+1. **Create parser class** in `packages/core/src/plugins/parsers/` implementing `AnalyzerPlugin`
+2. **Create language config** in `packages/core/src/languages/configs/` (e.g., `aspx.ts`)
+3. **Register parser** in `packages/core/src/plugins/parsers/index.ts` (export + `registerAllParsers()`)
+4. **Register language** in `packages/core/src/languages/configs/index.ts` (import + array + export)
+5. **Update test counts** in `language-registry.test.ts` and `parsers.test.ts`
+
+**Common gotcha:** GraphEdge requires `tags: []` field (never optional). When creating edges:
+```typescript
+this.edges.push({
+  source: fileId,
+  target: funcId,
+  type: "contains",
+  direction: "forward",
+  tags: [],  // Required — compilation fails without it
+  weight: 1,
+});
+```
+
+All wiring is automatic via `registerAllParsers()` — no changes needed in `extract-structure.mjs`.

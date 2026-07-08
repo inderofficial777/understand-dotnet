@@ -51,7 +51,50 @@ at upgrade-assistant time do not belong here.
 | `handlerName` | PostbackEventHandler | Identity — the method name. Distinguishes `btnSave_Click` from `btnCancel_Click`. |
 | `sqlText` | AdoNetQuery, StoredProcRef | Signal — raw SQL in C# is a hard migration blocker. Every call site must be surfaced for upgrade-assistant. |
 
-24 fields kept.
+### `framework` (new — Framework identity)
+
+**Added in Phase 2.** Root-level classification that determines which framework-specific guidance downstream agents load. Populated by `framework-detector.ts` from `.csproj` SDK type, TargetFramework, file presence heuristics. Every project node carries this if classifiable. Without it, an agent can't distinguish a Web Forms page from a Blazor component or WinForms form at the graph level.
+
+### `frameworkVersion` (new — Framework identity)
+
+**Added in Phase 2.** The specific .NET runtime version: "4.8", "core-6", "core-8", "core-9". Populated from `TargetFramework` in `.csproj`. Primary migration axis — net48 vs net8.0 determines rewrite scope.
+
+### `routeTemplate`, `httpMethod`, `actionName`, `controllerName`, `filterAttributes`, `returnsType` (new — MVC / Web API)
+
+**Added in Phase 2.** Together identify a controller action as a routable endpoint. `routeTemplate` is the `[Route("...")]` value; `httpMethod` comes from `[HttpGet]`/`[HttpPost]` etc.; `controllerName`/`actionName` identify the handler; `filterAttributes` capture applied filters for migration assessment; `returnsType` distinguishes `IActionResult` from `JsonResult`/`ViewResult` etc. Populated by `signal-tagger.ts` from attribute scanning on classes ending in `Controller`.
+
+### `componentType`, `renderMode`, `routeAttribute`, `cascadingParams` (new — Blazor)
+
+**Added in Phase 2.** `componentType` distinguishes page, layout, or shared component — determines how the component is routed and rendered. `renderMode` (server/wasm/auto/static) is the primary migration axis for Blazor Server → WASM moves. `routeAttribute` captures the `@page` directive for page components. `cascadingParams` track parent→child parameter flow. Populated by `signal-tagger.ts` from `.razor` file scanning.
+
+### `formTitle`, `isMainForm` (new — WinForms)
+
+**Added in Phase 2.** `formTitle` is the window title from the designer file. `isMainForm` identifies the form passed to `Application.Run()` in `Program.cs` or `Main()` — the application entry point that determines startup behavior. Populated by `signal-tagger.ts`.
+
+### `scheduleExpression`, `hostedServiceType` (new — Worker)
+
+**Added in Phase 2.** `scheduleExpression` captures detectable cron/timer intervals on `IHostedService`/`BackgroundService` implementations. `hostedServiceType` distinguishes background, scoped, or singleton service lifetimes — affects DI resolution strategy. Populated by `signal-tagger.ts`.
+
+### `hubName`, `hubMethods` (new — SignalR)
+
+**Added in Phase 2.** `hubName` is the hub class name (or `[HubName]` attribute value). `hubMethods` lists methods callable by clients. Signals real-time communication surface that needs special migration handling — SignalR in .NET Framework uses a different programming model from .NET Core SignalR. Populated by `signal-tagger.ts`.
+
+### `endpointGroup`, `isMinimalApi` (new — Minimal APIs)
+
+**Added in Phase 2.** `isMinimalApi` flags .NET 6+ `MapGet`/`MapPost`/`MapGroup` style endpoints as distinct from traditional MVC controllers. `endpointGroup` captures the `MapGroup()` prefix for grouped endpoint organization. Populated by `signal-tagger.ts` from `Program.cs` scanning.
+
+31 fields kept (24 original + 7 new groups = 31 fields total).
+
+---
+
+## Summary
+
+```
+Before:  DotNetMeta = 28 fields → 24 after cuts
+After:   DotNetMeta = 24 original + 20 new fields = 44 fields
+Cuts:    assemblyName, connectionStringName (on AdoNetQuery), entityName, entityNamespace
+New:     framework, frameworkVersion, routeTemplate, httpMethod, actionName, controllerName, filterAttributes, returnsType, componentType, renderMode, routeAttribute, cascadingParams, formTitle, isMainForm, scheduleExpression, hostedServiceType, hubName, hubMethods, endpointGroup, isMinimalApi
+```
 
 ---
 
@@ -94,16 +137,6 @@ as separate fields duplicates what the node already carries.
 
 **Decision:** Cut. The EntityType node's `id` and `name` are sufficient for
 identification.
-
----
-
-## Summary
-
-```
-Before:  DotNetMeta = 28 fields
-After:   DotNetMeta = 24 fields
-Cuts:    assemblyName, connectionStringName (on AdoNetQuery), entityName, entityNamespace
-```
 
 All cuts share the same pattern: **derivable or redundant with the graph structure**.
 No cut affects the tool's ability to generate docs, analyze architecture, extract
